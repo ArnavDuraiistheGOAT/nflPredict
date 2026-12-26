@@ -205,15 +205,30 @@ def main() -> None:
             ].copy()
             save_csv(selected, "eagles_cowboys_player_stats.csv", manifest["files"])
 
-    # Weekly NGS passing/receiving/rushing metrics. This is not frame-level tracking.
-    ngs = load_source("load_nextgen_stats", seasons)
-    if ngs is not None:
-        team_col = team_column(ngs)
-        if team_col:
-            selected = ngs[
-                ngs[team_col].astype(str).str.upper().isin([OFFENSE_TEAM, DEFENSE_TEAM])
-            ].copy()
-            save_csv(selected, "eagles_cowboys_nextgen_stats.csv", manifest["files"])
+    # Weekly NGS passing, receiving, and rushing metrics. These are aggregates,
+    # not raw frame-by-frame player tracking.
+    for stat_type in ["passing", "receiving", "rushing"]:
+        ngs = load_source("load_nextgen_stats", seasons, stat_type=stat_type)
+        if ngs is not None:
+            team_col = team_column(ngs)
+            if team_col:
+                selected = ngs[
+                    ngs[team_col].astype(str).str.upper().isin([OFFENSE_TEAM, DEFENSE_TEAM])
+                ].copy()
+                save_csv(selected, f"eagles_cowboys_nextgen_{stat_type}.csv", manifest["files"])
+
+    # Pro Football Reference advanced statistics, separated by stat category.
+    for stat_type in ["pass", "rush", "rec", "def"]:
+        pfr = load_source(
+            "load_pfr_advstats", seasons, stat_type=stat_type, summary_level="week"
+        )
+        if pfr is not None:
+            team_col = team_column(pfr)
+            if team_col:
+                selected = pfr[
+                    pfr[team_col].astype(str).str.upper().isin([OFFENSE_TEAM, DEFENSE_TEAM])
+                ].copy()
+                save_csv(selected, f"eagles_cowboys_pfr_{stat_type}.csv", manifest["files"])
 
     # Snap counts add context about personnel and player availability/roles.
     snap_counts = load_source("load_snap_counts", seasons)
