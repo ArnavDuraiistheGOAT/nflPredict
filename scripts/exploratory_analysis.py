@@ -196,12 +196,13 @@ def main() -> None:
         "",
         "## Coverage-label availability",
         "",
-        "| Sample | Matched plays | Plays with coverage labels | Label share |",
-        "|---|---:|---:|---:|",
+        "| Sample | Games | Matched plays | Plays with coverage labels | Label share |",
+        "|---|---:|---:|---:|---:|",
     ]
     for row in availability.itertuples(index=False):
         lines.append(
-            f"| {row.dataset} | {row.matched_scrimmage_plays:,} | "
+            f"| {row.dataset} | {row.games_in_sample:,} | "
+            f"{row.matched_scrimmage_plays:,} | "
             f"{row.plays_with_any_coverage_label:,} | {row.coverage_label_share:.1%} |"
         )
     lines.extend([
