@@ -38,6 +38,9 @@ jobs:
             --start-season "${{ inputs.start_season }}" \
             --end-season "${{ inputs.end_season }}"
 
+      - name: Run exploratory analysis
+        run: python scripts/exploratory_analysis.py
+
       - name: Commit processed data
         run: |
           git config user.name "github-actions[bot]"
