@@ -239,13 +239,35 @@ def main() -> None:
         if pieces:
             save_csv(pd.concat(pieces, ignore_index=True), "eagles_cowboys_snap_counts.csv", manifest["files"])
 
-    # Charting and participation are valuable, but are retained as all-team context
-    # because their schemas/team identifiers can differ by season.
-    ftn = load_source("load_ftn_charting", seasons)
-    save_csv(ftn, "ftn_charting_all_teams.csv", manifest["files"])
+    # Keep charting/participation focused on plays involving PHI offense or DAL
+    # defense so the derived files stay manageable and match the research question.
+    relevant_keys = set()
+    for frame in [eagles_plays, cowboys_defense_plays]:
+        if {"game_id", "play_id"}.issubset(frame.columns):
+            relevant_keys.update(
+                zip(frame["game_id"].astype(str), frame["play_id"].astype(str))
+            )
 
-    participation = load_source("load_participation", seasons)
-    save_csv(participation, "participation_all_teams.csv", manifest["files"])
+    def keep_relevant_plays(frame: pd.DataFrame | None) -> pd.DataFrame | None:
+        if frame is None:
+            return None
+        game_col = "nflverse_game_id" if "nflverse_game_id" in frame.columns else "game_id"
+        play_col = "nflverse_play_id" if "nflverse_play_id" in frame.columns else "play_id"
+        if game_col not in frame.columns or play_col not in frame.columns:
+            LOGGER.warning("Cannot match charting rows to relevant plays; skipping this extract.")
+            return None
+        keys = list(zip(frame[game_col].astype(str), frame[play_col].astype(str)))
+        return frame[[key in relevant_keys for key in keys]].copy()
+
+    ftn = load_source("load_ftn_charting", seasons)
+    save_csv(keep_relevant_plays(ftn), "eagles_cowboys_ftn_charting.csv", manifest["files"])
+
+    participation = load_source("load_participation", seasons, include_pbp=False)
+    save_csv(
+        keep_relevant_plays(participation),
+        "eagles_cowboys_participation.csv",
+        manifest["files"],
+    )
 
     # Roster and injury files help account for changing personnel.
     rosters = load_source("load_rosters", seasons)
