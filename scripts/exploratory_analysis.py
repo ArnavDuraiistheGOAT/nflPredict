@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Create first-pass, reproducible Eagles/Cowboys tendency and data-quality reports."""
+"""Generate play-calling summaries and clearly scoped coverage-data reports."""
 
 from __future__ import annotations
 
@@ -12,6 +12,12 @@ ROOT = Path(__file__).resolve().parents[1]
 DATA = ROOT / "data" / "processed"
 REPORTS = ROOT / "reports"
 KEYS = ["game_id", "play_id"]
+PLAY_TYPES = ["pass", "run"]
+COVERAGE_FIELDS = [
+    "defense_man_zone_type", "defense_coverage_type", "defenders_in_box",
+    "number_of_pass_rushers", "defense_personnel", "offense_formation",
+    "offense_personnel", "was_pressure", "route",
+]
 
 
 def read_csv(name: str) -> pd.DataFrame:
@@ -21,11 +27,76 @@ def read_csv(name: str) -> pd.DataFrame:
     return pd.read_csv(path, low_memory=False)
 
 
-def safe_rate(frame: pd.DataFrame, column: str) -> float:
-    if column not in frame.columns or frame.empty:
-        return float("nan")
-    values = pd.to_numeric(frame[column], errors="coerce").dropna()
-    return float(values.mean()) if len(values) else float("nan")
+def summarize_plays(frame: pd.DataFrame, group_columns: list[str],
+                    min_plays: int) -> pd.DataFrame:
+    """Summarize a mixed run/pass sample; rates use BOTH play types."""
+    groups = [column for column in group_columns if column in frame.columns]
+    if not groups:
+        raise ValueError("No requested grouping columns exist in the dataset.")
+
+    working = frame.copy()
+    working["is_pass"] = working["play_type"].eq("pass").astype(int)
+    working["is_run"] = working["play_type"].eq("run").astype(int)
+    aggregations = {
+        "plays": ("play_id", "count"),
+        "pass_plays": ("is_pass", "sum"),
+        "run_plays": ("is_run", "sum"),
+        "pass_rate": ("is_pass", "mean"),
+        "run_rate": ("is_run", "mean"),
+    }
+    for column, output_name in [
+        ("yards_gained", "mean_yards"),
+        ("epa", "mean_epa"),
+        ("success", "success_rate"),
+    ]:
+        if column in working.columns:
+            aggregations[output_name] = (column, "mean")
+
+    result = working.groupby(groups, dropna=False).agg(**aggregations).reset_index()
+    result = result[result["plays"] >= min_plays]
+    return result.sort_values("plays", ascending=False).reset_index(drop=True)
+
+
+def attach_participation(plays: pd.DataFrame,
+                         participation: pd.DataFrame) -> pd.DataFrame:
+    """Join charting only to actual head-to-head plays."""
+    part = participation.copy()
+    if "nflverse_game_id" in part.columns:
+        part = part.rename(columns={"nflverse_game_id": "game_id"})
+    if not set(KEYS).issubset(part.columns):
+        raise ValueError(f"Participation data must contain {KEYS}")
+    if part.duplicated(KEYS).any():
+        duplicates = int(part.duplicated(KEYS).sum())
+        raise ValueError(
+            f"Participation has {duplicates} duplicate game/play keys; "
+            "resolve duplicates rather than silently selecting a row."
+        )
+
+    fields = [column for column in COVERAGE_FIELDS if column in part.columns]
+    if not fields:
+        raise ValueError("Participation file has no expected charting fields.")
+    return plays.merge(
+        part[KEYS + fields], on=KEYS, how="inner", validate="one_to_one"
+    )
+
+
+def coverage_availability(frame: pd.DataFrame, label: str,
+                           games: int) -> dict[str, object]:
+    labels = [
+        column for column in ["defense_man_zone_type", "defense_coverage_type"]
+        if column in frame.columns
+    ]
+    has_label = (
+        frame[labels].notna().any(axis=1)
+        if labels else pd.Series(False, index=frame.index)
+    )
+    return {
+        "dataset": label,
+        "games_in_sample": games,
+        "matched_scrimmage_plays": int(len(frame)),
+        "plays_with_any_coverage_label": int(has_label.sum()),
+        "coverage_label_share": round(float(has_label.mean()), 4) if len(frame) else 0.0,
+    }
 
 
 def main() -> None:
@@ -34,157 +105,130 @@ def main() -> None:
     args = parser.parse_args()
 
     REPORTS.mkdir(parents=True, exist_ok=True)
-    eagles = read_csv("eagles_offense_plays.csv")
-    cowboys = read_csv("cowboys_defense_plays.csv")
+    eagles_all = read_csv("eagles_offense_plays.csv")
+    cowboys_all = read_csv("cowboys_defense_plays.csv")
     participation = read_csv("eagles_cowboys_participation.csv")
 
-    for frame in [eagles, cowboys]:
-        if not set(KEYS).issubset(frame.columns):
-            raise ValueError(f"Play-by-play data must contain {KEYS}")
+    for frame in [eagles_all, cowboys_all]:
+        if not set(KEYS + ["play_type"]).issubset(frame.columns):
+            raise ValueError(f"Play-by-play data must contain {KEYS} and play_type.")
 
-    # Remove non-scrimmage plays from play-calling summaries.
-    eagles_scrimmage = eagles[eagles["play_type"].isin(["pass", "run"])].copy()
-    cowboys_scrimmage = cowboys[cowboys["play_type"].isin(["pass", "run"])].copy()
+    # Full historical samples for overall and situational analysis.
+    eagles = eagles_all[eagles_all["play_type"].isin(PLAY_TYPES)].copy()
+    cowboys = cowboys_all[cowboys_all["play_type"].isin(PLAY_TYPES)].copy()
 
-    # A single participation row per game/play is needed for a clean join.
-    part_keys = ["nflverse_game_id", "play_id"]
-    if not set(part_keys).issubset(participation.columns):
-        raise ValueError(f"Participation data must contain {part_keys}")
-    participation = participation.drop_duplicates(part_keys, keep="first").copy()
-    participation = participation.rename(columns={"nflverse_game_id": "game_id"})
+    # Participation currently represents a limited PHI-vs-DAL charting sample.
+    # Never join it to every historical play and imply those plays were charted.
+    eagles_h2h = eagles[
+        eagles["defteam"].astype(str).str.upper().eq("DAL")
+    ].copy()
+    cowboys_h2h = cowboys[
+        cowboys["posteam"].astype(str).str.upper().eq("PHI")
+    ].copy()
+    eagles_coverage = attach_participation(eagles_h2h, participation)
+    cowboys_coverage = attach_participation(cowboys_h2h, participation)
 
-    coverage_columns = [
-        "defense_man_zone_type",
-        "defense_coverage_type",
-        "number_of_pass_rushers",
-        "defenders_in_box",
-        "defense_personnel",
-        "offense_formation",
-        "offense_personnel",
-        "was_pressure",
-        "route",
-    ]
-    available_coverage = [c for c in coverage_columns if c in participation.columns]
-    join_columns = ["game_id", "play_id"] + available_coverage
-    eagles_context = eagles_scrimmage.merge(
-        participation[join_columns], on=KEYS, how="left", validate="one_to_one"
-    )
-    cowboys_context = cowboys_scrimmage.merge(
-        participation[join_columns], on=KEYS, how="left", validate="one_to_one"
-    )
-
-    # Participation describes the offense on the field. For the Eagles analysis,
-    # keep only snaps where Philadelphia possessed the ball.
-    if "possession_team" in participation.columns:
-        phi_keys = participation.loc[
-            participation["possession_team"].astype(str).str.upper().eq("PHI"),
-            KEYS,
-        ].drop_duplicates()
-        eagles_context = eagles_context.merge(phi_keys, on=KEYS, how="inner")
-
-    def play_mix(frame: pd.DataFrame, group_columns: list[str]) -> pd.DataFrame:
-        usable = [c for c in group_columns if c in frame.columns]
-        if not usable:
-            return pd.DataFrame()
-        grouped = frame.groupby(usable, dropna=False)
-        result = grouped.agg(
-            plays=("play_id", "count"),
-            pass_rate=("pass_attempt", "mean"),
-            rush_rate=("rush_attempt", "mean"),
-            mean_yards=("yards_gained", "mean"),
-            mean_epa=("epa", "mean"),
-            success_rate=("success", "mean"),
-        ).reset_index()
-        return result[result["plays"] >= args.min_group_plays].sort_values(
-            ["plays"], ascending=False
-        )
-
-    # Overall tendencies, situational splits, and coverage splits.
-    eagles_overall = play_mix(eagles_scrimmage, ["season", "play_type"])
-    eagles_situation = play_mix(eagles_scrimmage, ["down", "ydstogo", "play_type"])
-    eagles_by_opponent = play_mix(eagles_scrimmage, ["season", "defteam", "play_type"])
-    eagles_by_coverage = play_mix(
-        eagles_context,
-        ["defense_man_zone_type", "defense_coverage_type", "play_type"],
-    )
-    cowboys_faced = play_mix(cowboys_scrimmage, ["season", "posteam", "play_type"])
-    cowboys_by_coverage = play_mix(
-        cowboys_context,
-        ["defense_man_zone_type", "defense_coverage_type", "play_type"],
-    )
+    coverage_labels = ["defense_man_zone_type", "defense_coverage_type"]
+    eagles_coverage_labeled = eagles_coverage[
+        eagles_coverage[coverage_labels].notna().any(axis=1)
+    ].copy()
+    cowboys_coverage_labeled = cowboys_coverage[
+        cowboys_coverage[coverage_labels].notna().any(axis=1)
+    ].copy()
 
     outputs = {
-        "eagles_play_mix_by_season.csv": eagles_overall,
-        "eagles_situation_tendencies.csv": eagles_situation,
-        "eagles_tendencies_by_opponent.csv": eagles_by_opponent,
-        "eagles_tendencies_by_defensive_coverage.csv": eagles_by_coverage,
-        "cowboys_defense_by_opponent.csv": cowboys_faced,
-        "cowboys_defense_coverage_splits.csv": cowboys_by_coverage,
+        "eagles_play_mix_by_season.csv": summarize_plays(
+            eagles, ["season"], args.min_group_plays
+        ),
+        "eagles_situation_tendencies.csv": summarize_plays(
+            eagles, ["down", "ydstogo"], args.min_group_plays
+        ),
+        "eagles_tendencies_by_opponent.csv": summarize_plays(
+            eagles, ["season", "defteam"], args.min_group_plays
+        ),
+        "eagles_tendencies_by_defensive_coverage.csv": summarize_plays(
+            eagles_coverage_labeled,
+            ["defense_man_zone_type", "defense_coverage_type"],
+            args.min_group_plays,
+        ),
+        "cowboys_defense_by_opponent.csv": summarize_plays(
+            cowboys, ["season", "posteam"], args.min_group_plays
+        ),
+        "cowboys_defense_coverage_splits.csv": summarize_plays(
+            cowboys_coverage_labeled,
+            ["defense_man_zone_type", "defense_coverage_type"],
+            args.min_group_plays,
+        ),
     }
     for filename, frame in outputs.items():
         frame.to_csv(REPORTS / filename, index=False)
 
-    def coverage_availability(frame: pd.DataFrame, label: str) -> dict[str, object]:
-        available = [c for c in ["defense_man_zone_type", "defense_coverage_type"] if c in frame]
-        non_null = int(frame[available].notna().any(axis=1).sum()) if available else 0
-        return {
-            "dataset": label,
-            "scrimmage_plays": int(len(frame)),
-            "plays_with_any_coverage_label": non_null,
-            "coverage_label_share": round(non_null / len(frame), 4) if len(frame) else 0,
-        }
-
+    game_column = (
+        "nflverse_game_id" if "nflverse_game_id" in participation.columns else "game_id"
+    )
+    games = int(participation[game_column].nunique())
     availability = pd.DataFrame([
-        coverage_availability(eagles_context, "Eagles offense"),
-        coverage_availability(cowboys_context, "Cowboys defense"),
+        coverage_availability(
+            eagles_coverage, "Eagles offense vs Cowboys (head-to-head only)", games
+        ),
+        coverage_availability(
+            cowboys_coverage, "Cowboys defense vs Eagles (head-to-head only)", games
+        ),
     ])
     availability.to_csv(REPORTS / "coverage_label_availability.csv", index=False)
 
     lines = [
-        "# First exploratory analysis",
+        "# Exploratory analysis",
         "",
-        "This report is generated from the repository's processed CSV files.",
-        "It is descriptive, not causal: differences may reflect opponent quality,",
-        "personnel, injuries, score, game situation, coaching, or season effects.",
+        "Generated from the processed nflverse play-by-play and participation files.",
+        "Play-selection rates are calculated across BOTH runs and passes in each group.",
+        "Results are descriptive associations, not proof of coaching intent or causation.",
         "",
         "## Dataset sizes",
         "",
-        f"- Eagles offensive play-by-play rows: {len(eagles):,}",
-        f"- Eagles scrimmage plays (run/pass): {len(eagles_scrimmage):,}",
-        f"- Cowboys defensive play-by-play rows: {len(cowboys):,}",
-        f"- Cowboys scrimmage plays faced (run/pass): {len(cowboys_scrimmage):,}",
-        f"- Participation rows: {len(participation):,}",
+        f"- Eagles historical run/pass plays: {len(eagles):,}",
+        f"- Cowboys defense historical run/pass plays faced: {len(cowboys):,}",
+        f"- Participation rows available: {len(participation):,}",
+        f"- Direct PHI-vs-DAL Eagles offensive plays matched to participation: {len(eagles_coverage):,}",
+        f"- Direct PHI-vs-DAL Cowboys defensive plays matched to participation: {len(cowboys_coverage):,}",
+        f"- Games represented in participation file: {games:,}",
         "",
         "## Coverage-label availability",
         "",
-        "| Dataset | Scrimmage plays | Plays with coverage labels | Coverage-label share |",
+        "| Sample | Matched plays | Plays with coverage labels | Label share |",
         "|---|---:|---:|---:|",
-        *[
-            f"| {row.dataset} | {row.scrimmage_plays:,} | "
+    ]
+    for row in availability.itertuples(index=False):
+        lines.append(
+            f"| {row.dataset} | {row.matched_scrimmage_plays:,} | "
             f"{row.plays_with_any_coverage_label:,} | {row.coverage_label_share:.1%} |"
-            for row in availability.itertuples(index=False)
-        ],
+        )
+    lines.extend([
         "",
-        "Coverage-based findings should only be reported for the rows with actual",
-        "coverage labels. Missing labels are not evidence of a particular coverage.",
+        "**Important:** the participation file is a limited head-to-head charting sample. "
+        "Coverage results do not represent all Eagles or Cowboys seasons or opponents.",
+        "Unlabeled plays are excluded from coverage summaries, not assigned a guessed coverage.",
         "",
         "## Output files",
         "",
-    ]
-    lines.extend(f"- `{name}` ({len(frame):,} grouped rows)" for name, frame in outputs.items())
+    ])
+    lines.extend(f"- {name} ({len(frame):,} grouped rows)" for name, frame in outputs.items())
     lines.extend([
-        "- `coverage_label_availability.csv`",
+        "- coverage_label_availability.csv",
         "",
-        "## Interpretation guardrails",
+        "## Interpretation and modeling guardrails",
         "",
-        "- A pass/run difference is an association, not proof of a deliberate adjustment.",
-        "- Compare like situations: down, distance, field position, score, quarter, and season.",
-        "- Use chronological season/game holdouts for any future prediction model.",
-        "- Do not treat the direct Eagles-Cowboys games as the only training sample.",
-        "- Do not infer coverage from outcomes when charted coverage is missing.",
+        "- Pass/run rates in every group use both run and pass plays as the denominator.",
+        "- Coverage summaries use only direct PHI-vs-DAL plays with charted coverage labels.",
+        "- Compare situations with similar down, distance, field position, score, and quarter.",
+        "- Use chronological game/season holdouts for prediction; never random-split adjacent plays.",
+        "- Do not use yards gained, EPA, success, or other post-play outcomes as inputs to a pre-snap play-choice model.",
+        "- A difference in play selection is an association, not proof that a defense caused a play call.",
         "",
     ])
-    (REPORTS / "exploratory_analysis.md").write_text("\n".join(lines), encoding="utf-8")
+    (REPORTS / "exploratory_analysis.md").write_text(
+        "\n".join(lines), encoding="utf-8"
+    )
     print(f"Analysis complete. Reports saved to {REPORTS.relative_to(ROOT)}.")
 
 
