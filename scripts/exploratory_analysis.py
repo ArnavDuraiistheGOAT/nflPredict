@@ -78,9 +78,8 @@ def main() -> None:
     if "possession_team" in participation.columns:
         phi_keys = participation.loc[
             participation["possession_team"].astype(str).str.upper().eq("PHI"),
-            part_keys,
+            KEYS,
         ].drop_duplicates()
-        phi_keys = phi_keys.rename(columns={"nflverse_game_id": "game_id"})
         eagles_context = eagles_context.merge(phi_keys, on=KEYS, how="inner")
 
     def play_mix(frame: pd.DataFrame, group_columns: list[str]) -> pd.DataFrame:
