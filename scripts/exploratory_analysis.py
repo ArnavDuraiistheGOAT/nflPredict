@@ -117,16 +117,20 @@ def main() -> None:
     eagles = eagles_all[eagles_all["play_type"].isin(PLAY_TYPES)].copy()
     cowboys = cowboys_all[cowboys_all["play_type"].isin(PLAY_TYPES)].copy()
 
-    # Participation currently represents a limited PHI-vs-DAL charting sample.
-    # Never join it to every historical play and imply those plays were charted.
-    eagles_h2h = eagles[
-        eagles["defteam"].astype(str).str.upper().eq("DAL")
+    # Participation is filtered upstream to plays involving PHI offense OR DAL
+    # defense. Join it to the full historical extracts, then retain only rows
+    # whose possession team matches the play-by-play offense.
+    if "possession_team" not in participation.columns:
+        raise ValueError("Participation data must contain possession_team.")
+    eagles_coverage = attach_participation(eagles, participation)
+    eagles_coverage = eagles_coverage[
+        eagles_coverage["possession_team"].astype(str).str.upper().eq("PHI")
     ].copy()
-    cowboys_h2h = cowboys[
-        cowboys["posteam"].astype(str).str.upper().eq("PHI")
+    cowboys_coverage = attach_participation(cowboys, participation)
+    cowboys_coverage = cowboys_coverage[
+        cowboys_coverage["possession_team"].astype(str).str.upper()
+        .eq(cowboys_coverage["posteam"].astype(str).str.upper())
     ].copy()
-    eagles_coverage = attach_participation(eagles_h2h, participation)
-    cowboys_coverage = attach_participation(cowboys_h2h, participation)
 
     coverage_labels = ["defense_man_zone_type", "defense_coverage_type"]
     eagles_coverage_labeled = eagles_coverage[
@@ -163,16 +167,14 @@ def main() -> None:
     for filename, frame in outputs.items():
         frame.to_csv(REPORTS / filename, index=False)
 
-    game_column = (
-        "nflverse_game_id" if "nflverse_game_id" in participation.columns else "game_id"
-    )
-    games = int(participation[game_column].nunique())
     availability = pd.DataFrame([
         coverage_availability(
-            eagles_coverage, "Eagles offense vs Cowboys (head-to-head only)", games
+            eagles_coverage, "Eagles offense (all matched charting games)",
+            int(eagles_coverage["game_id"].nunique()),
         ),
         coverage_availability(
-            cowboys_coverage, "Cowboys defense vs Eagles (head-to-head only)", games
+            cowboys_coverage, "Cowboys defense (all matched charting games)",
+            int(cowboys_coverage["game_id"].nunique()),
         ),
     ])
     availability.to_csv(REPORTS / "coverage_label_availability.csv", index=False)
@@ -189,9 +191,8 @@ def main() -> None:
         f"- Eagles historical run/pass plays: {len(eagles):,}",
         f"- Cowboys defense historical run/pass plays faced: {len(cowboys):,}",
         f"- Participation rows available: {len(participation):,}",
-        f"- Direct PHI-vs-DAL Eagles offensive plays matched to participation: {len(eagles_coverage):,}",
-        f"- Direct PHI-vs-DAL Cowboys defensive plays matched to participation: {len(cowboys_coverage):,}",
-        f"- Games represented in participation file: {games:,}",
+        f"- Eagles plays matched to participation: {len(eagles_coverage):,}",
+        f"- Cowboys defensive plays matched to participation: {len(cowboys_coverage):,}",
         "",
         "## Coverage-label availability",
         "",
@@ -205,8 +206,9 @@ def main() -> None:
         )
     lines.extend([
         "",
-        "**Important:** the participation file is a limited head-to-head charting sample. "
-        "Coverage results do not represent all Eagles or Cowboys seasons or opponents.",
+        "**Important:** coverage analysis uses only historical plays matched to an actual "
+        "participation/charting row. The matched sample may cover only some seasons, games, "
+        "and opponents; consult the availability table before interpreting it.",
         "Unlabeled plays are excluded from coverage summaries, not assigned a guessed coverage.",
         "",
         "## Output files",
@@ -219,7 +221,7 @@ def main() -> None:
         "## Interpretation and modeling guardrails",
         "",
         "- Pass/run rates in every group use both run and pass plays as the denominator.",
-        "- Coverage summaries use only direct PHI-vs-DAL plays with charted coverage labels.",
+        "- Coverage summaries use only matched plays with charted coverage labels; they are not assumed to cover every historical play.",
         "- Compare situations with similar down, distance, field position, score, and quarter.",
         "- Use chronological game/season holdouts for prediction; never random-split adjacent plays.",
         "- Do not use yards gained, EPA, success, or other post-play outcomes as inputs to a pre-snap play-choice model.",
