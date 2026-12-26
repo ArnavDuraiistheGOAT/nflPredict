@@ -1,0 +1,1 @@
+# Generated analysis reports\n\nRun `python scripts/exploratory_analysis.py` after the data collection workflow. The script writes CSV summaries and `exploratory_analysis.md` here. Reports are regenerated from the processed datasets; they are descriptive, not causal.\n
