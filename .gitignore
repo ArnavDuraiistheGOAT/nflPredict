@@ -1,0 +1,8 @@
+.venv/
+venv/
+__pycache__/
+*.py[cod]
+.DS_Store
+
+# Source datasets can be very large; regenerate them with scripts/prepare_data.py.
+data/raw/
