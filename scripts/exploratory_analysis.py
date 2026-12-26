@@ -157,7 +157,13 @@ def main() -> None:
         "",
         "## Coverage-label availability",
         "",
-        availability.to_markdown(index=False),
+        "| Dataset | Scrimmage plays | Plays with coverage labels | Coverage-label share |",
+        "|---|---:|---:|---:|",
+        *[
+            f"| {row.dataset} | {row.scrimmage_plays:,} | "
+            f"{row.plays_with_any_coverage_label:,} | {row.coverage_label_share:.1%} |"
+            for row in availability.itertuples(index=False)
+        ],
         "",
         "Coverage-based findings should only be reported for the rows with actual",
         "coverage labels. Missing labels are not evidence of a particular coverage.",
