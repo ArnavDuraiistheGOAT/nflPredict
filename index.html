@@ -19,7 +19,7 @@ header{border-bottom:1px solid var(--line);background:#fff}.nav{height:68px;disp
 .note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:14px}.notice{background:#f8f9fb;border-left:3px solid #aab3c2;padding:13px 15px;color:#475467;font-size:12px;border-radius:0 8px 8px 0;margin-top:16px}
 footer{border-top:1px solid var(--line);padding:25px 0 40px;color:var(--muted);font-size:12px}.footrow{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
 .loading{color:var(--muted);font-size:13px}.error{color:var(--red);font-size:13px}.muted{color:var(--muted)}
-@media(max-width:760px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.hero{padding-top:38px}.barrow{grid-template-columns:105px 1fr 48px}.nav{height:60px}}
+.trend-chart{width:100%;overflow-x:auto}.trend-chart svg{display:block;width:100%;min-width:620px;height:auto}.legend{display:flex;gap:18px;flex-wrap:wrap;font-size:12px;color:var(--muted);margin:10px 0}.legend span{display:inline-flex;align-items:center;gap:7px}.swatch{display:inline-block;width:19px;height:3px;border-radius:4px;background:#2457d6}.swatch.dark{background:#111827}.swatch.green{background:#16845b}.trend-insight{padding:13px 15px;background:#f8f9fb;border:1px solid var(--line);border-radius:8px;font-size:13px;color:#475467;margin:14px 0}@media(max-width:760px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.hero{padding-top:38px}.barrow{grid-template-columns:105px 1fr 48px}.nav{height:60px}}
 </style>
 </head>
 <body>
@@ -28,15 +28,30 @@ footer{border-top:1px solid var(--line);padding:25px 0 40px;color:var(--muted);f
 <section class="hero">
 <div class="eyebrow">Matchup research · 2025 holdout</div>
 <h1>How might Philadelphia approach Dallas?</h1>
-<p class="lead">A matchup dashboard connecting two independently trained models: one learns Philadelphia's offensive run/pass choices, while the other learns how opposing offenses behave against Dallas.</p>
+<p class="lead">A matchup research dashboard comparing Philadelphia's historical run/pass choices with the choices made by offenses facing Dallas. It also tracks how those tendencies change across seasons.</p>
 <div class="matchup"><div class="team">PHILADELPHIA EAGLES · OFFENSE</div><div class="versus">VS</div><div class="team">DALLAS COWBOYS · DEFENSE</div></div>
 </section>
 <section class="section">
 <h2>Model performance</h2><p class="sub">Both scores come from a chronological 2025 test set. They measure run/pass classification, not game outcomes.</p>
 <div class="grid">
-<div class="card"><div class="label">EAGLES OFFENSE MODEL</div><div class="metric" id="eaglesAcc">—</div><h3>Logistic regression</h3><p>Trained through 2024 · tested on 1,067 Eagles plays in 2025.</p></div>
-<div class="card"><div class="label">COWBOYS DEFENSE MODEL</div><div class="metric" id="cowboysAcc">—</div><h3>Histogram gradient boosting</h3><p>Trained through 2024 · tested on 1,027 opponent plays against Dallas.</p></div>
+<div class="card"><div class="label">EAGLES OFFENSE MODEL</div><div class="metric" id="eaglesAcc">—</div><h3>Logistic regression</h3><p><span id="eaglesSample">Trained through 2024 · tested on 2025 plays.</span></p></div>
+<div class="card"><div class="label">COWBOYS DEFENSE MODEL</div><div class="metric" id="cowboysAcc">—</div><h3>Histogram gradient boosting</h3><p><span id="cowboysSample">Trained through 2024 · tested on 2025 opponent plays.</span></p></div>
 <div class="card"><div class="label">MATCHUP OVERLAP</div><div class="metric" id="overlapCount">—</div><h3>Shared head-to-head plays</h3><p>Matched by game ID and play ID so both models evaluate the same historical snaps.</p></div>
+</div>
+</section>
+<section class="section">
+<h2>How play-calling tendencies change over time</h2>
+<p class="sub">Descriptive run/pass rates by season, calculated from actual historical plays—not model predictions. 2026 is excluded because that season's data may be incomplete.</p>
+<div class="panel">
+<div class="legend">
+<span><i class="swatch"></i>Eagles offense overall</span>
+<span><i class="swatch dark"></i>All offenses against Dallas</span>
+<span><i class="swatch green"></i>Eagles specifically against Dallas</span>
+</div>
+<div class="trend-chart"><svg id="trendChart" viewBox="0 0 900 340" role="img" aria-label="Pass rate by season line chart"><text x="30" y="40" fill="#667085">Loading seasonal trends…</text></svg></div>
+<div class="trend-insight" id="trendInsight">Loading seasonal comparison…</div>
+<div class="tablewrap"><table><thead><tr><th>Season</th><th>Eagles pass rate</th><th>Opponent pass rate vs DAL</th><th>PHI pass rate vs DAL</th><th>PHI plays</th><th>Plays vs DAL</th></tr></thead><tbody id="trendBody"><tr><td colspan="6" class="loading">Loading seasonal data…</td></tr></tbody></table></div>
+<p class="note">Rates are weighted by play count, not averaged across teams. The Dallas line combines all opposing offenses faced by Dallas that season. The Philadelphia-vs-Dallas line uses only plays where Philadelphia faced Dallas. A blank means no qualifying plays were present for that season.</p>
 </div>
 </section>
 <section class="section">
@@ -63,7 +78,7 @@ footer{border-top:1px solid var(--line);padding:25px 0 40px;color:var(--muted);f
 <h2>What each model contributes</h2><p class="sub">Two different perspectives on the same strategic question.</p>
 <div class="grid">
 <div class="card"><h3>1. Philadelphia's tendencies</h3><p>Uses down, yards to go, field position, game clock, score differential, shotgun, no-huddle, and goal-to-go context to estimate Philadelphia's run/pass choice.</p></div>
-<div class="card"><h3>2. Dallas's defensive context</h3><p>Uses the situation plus opponent/team and game context to learn the run/pass choices offenses have made when facing Dallas.</p></div>
+<div class="card"><h3>2. Offenses facing Dallas</h3><p>This is not a model of Dallas's defensive play call. It estimates whether an opposing offense will run or pass in a given situation, based on historical plays against the Cowboys.</p></div>
 <div class="card"><h3>3. Direct comparison</h3><p>Joins both sets of 2025 predictions on the exact same head-to-head plays. Differences highlight where the two learned perspectives disagree.</p></div>
 </div>
 </section>
@@ -73,7 +88,7 @@ footer{border-top:1px solid var(--line);padding:25px 0 40px;color:var(--muted);f
 <ul class="note" style="margin:0;padding-left:19px">
 <li>The 2025 season is a historical holdout, not a guarantee of future accuracy.</li>
 <li>Only historical plays present in both prediction files appear in the direct comparison.</li>
-<li>The Cowboys model predicts opponent play choice against Dallas; it does not predict whether Dallas will stop the play.</li>
+<li>The Cowboys model predicts the offense's run/pass choice against Dallas. It does not predict what Dallas thinks, which coverage it calls, whether it blitzes, or whether it stops the play.</li>
 <li>The two models were trained separately. Averaging their probabilities is descriptive and has not been independently validated.</li>
 <li>Associations in historical play-calling do not establish that a defense caused an offense to change strategy.</li>
 </ul>
@@ -93,14 +108,19 @@ const pct=v=>(v*100).toFixed(1)+'%';
 const num=v=>Number(v);
 async function load(){
  try{
- const [em,cm,ep,cp]=await Promise.all([
+ const [em,cm,ep,cp,eaglesSeasonCsv,cowboysSeasonCsv]=await Promise.all([
  fetch(BASE+'run_pass_model_metrics.json').then(r=>{if(!r.ok)throw Error('Could not load Eagles metrics');return r.json()}),
  fetch(BASE+'cowboys_defense_model_metrics.json').then(r=>{if(!r.ok)throw Error('Could not load Cowboys metrics');return r.json()}),
  fetch(BASE+'run_pass_model_predictions.csv').then(r=>{if(!r.ok)throw Error('Could not load Eagles predictions');return r.text()}),
- fetch(BASE+'cowboys_defense_predictions.csv').then(r=>{if(!r.ok)throw Error('Could not load Cowboys predictions');return r.text()})
+ fetch(BASE+'cowboys_defense_predictions.csv').then(r=>{if(!r.ok)throw Error('Could not load Cowboys predictions');return r.text()}),
+ fetch(BASE+'eagles_play_mix_by_season.csv').then(r=>{if(!r.ok)throw Error('Could not load Eagles seasonal trends');return r.text()}),
+ fetch(BASE+'cowboys_defense_by_opponent.csv').then(r=>{if(!r.ok)throw Error('Could not load Cowboys seasonal trends');return r.text()})
  ]);
  document.getElementById('eaglesAcc').textContent=pct(em.accuracy);
  document.getElementById('cowboysAcc').textContent=pct(cm.test_metrics.accuracy);
+ document.getElementById('eaglesSample').textContent='Trained on '+em.train_plays.toLocaleString()+' plays ('+em.train_seasons+') · tested on '+em.test_plays.toLocaleString()+' plays ('+em.test_season+').';
+ document.getElementById('cowboysSample').textContent='Trained on '+cm.training_plays.toLocaleString()+' plays ('+cm.training_seasons+') · tested on '+cm.test_plays.toLocaleString()+' plays ('+cm.final_test_season+').';
+ renderTrends(parseCSV(eaglesSeasonCsv),parseCSV(cowboysSeasonCsv));
  const eagles=parseCSV(ep), cowboys=parseCSV(cp);
  const lookup=new Map(cowboys.map(r=>[r.game_id+'|'+r.play_id,r]));
  matchupRows=eagles.filter(r=>r.game_id&&lookup.has(r.game_id+'|'+r.play_id)).map(r=>{
@@ -114,6 +134,49 @@ async function load(){
  if(!games.length){document.getElementById('playsBody').innerHTML='<tr><td colspan="8">No shared head-to-head plays found in the current reports.</td></tr>';return;}
  sel.addEventListener('change',render);document.getElementById('sortSelect').addEventListener('change',render);render();
  }catch(e){document.getElementById('playsBody').innerHTML='<tr><td colspan="8" class="error">'+e.message+'. Check that the workflow has generated the reports folder.</td></tr>';}
+}
+function renderTrends(eaglesRows,cowboysRows){
+ const seasons=Array.from({length:10},(_,i)=>2016+i);
+ const eagles=new Map(eaglesRows.map(r=>[Number(r.season),{rate:Number(r.pass_rate),plays:Number(r.plays)}]));
+ const againstAll=new Map(), againstPhi=new Map();
+ cowboysRows.forEach(r=>{
+   const season=Number(r.season), plays=Number(r.plays), passes=Number(r.pass_plays);
+   if(season>2025||season<2016||!Number.isFinite(plays)||!Number.isFinite(passes))return;
+   const target=r.posteam==='PHI'?againstPhi:againstAll;
+   const old=target.get(season)||{plays:0,passes:0};
+   old.plays+=plays;old.passes+=passes;target.set(season,old);
+ });
+ const series=[
+  {name:'Eagles offense overall',color:'#2457d6',values:seasons.map(y=>eagles.get(y)?.rate??null)},
+  {name:'All offenses vs Dallas',color:'#111827',values:seasons.map(y=>{const d=againstAll.get(y);return d&&d.plays?d.passes/d.plays:null})},
+  {name:'Eagles vs Dallas',color:'#16845b',values:seasons.map(y=>{const d=againstPhi.get(y);return d&&d.plays?d.passes/d.plays:null})}
+ ];
+ const x=i=>72+i*82, y=v=>286-(v-.30)/.50*230;
+ let svg='<rect x="0" y="0" width="900" height="340" fill="#fff"/>';
+ [30,40,50,60,70,80].forEach(v=>{const yy=y(v/100);svg+='<line x1="62" y1="'+yy+'" x2="850" y2="'+yy+'" stroke="#e5e7eb" stroke-dasharray="3 4"/><text x="48" y="'+(yy+4)+'" fill="#667085" font-size="11" text-anchor="end">'+v+'%</text>';});
+ seasons.forEach((season,i)=>{svg+='<text x="'+x(i)+'" y="310" fill="#667085" font-size="11" text-anchor="middle">'+season+'</text>';});
+ series.forEach(ser=>{
+   let segments=[],current=[];
+   ser.values.forEach((v,i)=>{if(v===null||!Number.isFinite(v)){if(current.length)segments.push(current);current=[];}else current.push([x(i),y(v)]);});
+   if(current.length)segments.push(current);
+   segments.forEach(seg=>{if(seg.length>1)svg+='<polyline fill="none" stroke="'+ser.color+'" stroke-width="3" stroke-linecap="round" stroke-linejoin="round" points="'+seg.map(p=>p.join(',')).join(' ')+'"/>';});
+   ser.values.forEach((v,i)=>{if(v!==null&&Number.isFinite(v))svg+='<circle cx="'+x(i)+'" cy="'+y(v)+'" r="4.5" fill="'+ser.color+'"><title>'+ser.name+' · '+seasons[i]+': '+pct(v)+'</title></circle>';});
+ });
+ document.getElementById('trendChart').innerHTML=svg;
+ const body=document.getElementById('trendBody');body.innerHTML='';
+ seasons.forEach(season=>{
+  const e=eagles.get(season),all=againstAll.get(season),phi=againstPhi.get(season);
+  const vals=[season,e?pct(e.rate):'—',all&&all.plays?pct(all.passes/all.plays):'—',phi&&phi.plays?pct(phi.passes/phi.plays):'—',e?e.plays.toLocaleString():'—',all?all.plays.toLocaleString():'—'];
+  const tr=document.createElement('tr');vals.forEach(v=>{const td=document.createElement('td');td.textContent=v;tr.appendChild(td)});body.appendChild(tr);
+ });
+ const e25=eagles.get(2025),a25=againstAll.get(2025),p25=againstPhi.get(2025);
+ if(e25&&a25&&a25.plays){
+  const aRate=a25.passes/a25.plays;
+  const diff=(e25.rate-aRate)*100;
+  document.getElementById('trendInsight').textContent='In 2025, Philadelphia passed on '+pct(e25.rate)+' of its qualifying plays, while offenses facing Dallas passed on '+pct(aRate)+'. That is a '+Math.abs(diff).toFixed(1)+' percentage-point '+(diff>=0?'higher':'lower')+' pass rate for Philadelphia. This is a descriptive comparison; it does not show that Dallas caused the difference.'+(p25?' Against Dallas specifically, Philadelphia passed on '+pct(p25.passes/p25.plays)+' of '+p25.plays+' plays.':'');
+ }else{
+  document.getElementById('trendInsight').textContent='Seasonal data loaded. Select the values by season below to compare historical run/pass rates.';
+ }
 }
 function render(){
  const game=document.getElementById('gameSelect').value, sort=document.getElementById('sortSelect').value;
