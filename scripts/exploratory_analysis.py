@@ -59,7 +59,7 @@ def summarize_plays(frame: pd.DataFrame, group_columns: list[str],
 
 def attach_participation(plays: pd.DataFrame,
                          participation: pd.DataFrame) -> pd.DataFrame:
-    """Join charting only to actual head-to-head plays."""
+    """Join participation/charting rows to matching historical plays."""
     part = participation.copy()
     if "nflverse_game_id" in part.columns:
         part = part.rename(columns={"nflverse_game_id": "game_id"})
@@ -117,28 +117,29 @@ def main() -> None:
     eagles = eagles_all[eagles_all["play_type"].isin(PLAY_TYPES)].copy()
     cowboys = cowboys_all[cowboys_all["play_type"].isin(PLAY_TYPES)].copy()
 
-    # Participation is filtered upstream to plays involving PHI offense OR DAL
-    # defense. Join it to the full historical extracts, then retain only rows
-    # whose possession team matches the play-by-play offense.
-    if "possession_team" not in participation.columns:
-        raise ValueError("Participation data must contain possession_team.")
+    # The play-by-play extracts already define the team perspective:
+    # eagles contains PHI offensive plays, while cowboys contains plays where
+    # DAL is defending. Participation rows are joined by exact game/play keys.
+    # Do not expect possession_team in the participation file; it is not needed.
     eagles_coverage = attach_participation(eagles, participation)
-    eagles_coverage = eagles_coverage[
-        eagles_coverage["possession_team"].astype(str).str.upper().eq("PHI")
-    ].copy()
     cowboys_coverage = attach_participation(cowboys, participation)
-    cowboys_coverage = cowboys_coverage[
-        cowboys_coverage["possession_team"].astype(str).str.upper()
-        .eq(cowboys_coverage["posteam"].astype(str).str.upper())
-    ].copy()
 
-    coverage_labels = ["defense_man_zone_type", "defense_coverage_type"]
-    eagles_coverage_labeled = eagles_coverage[
-        eagles_coverage[coverage_labels].notna().any(axis=1)
-    ].copy()
-    cowboys_coverage_labeled = cowboys_coverage[
-        cowboys_coverage[coverage_labels].notna().any(axis=1)
-    ].copy()
+    # Some seasons/sources may omit one of these labels. Use whichever fields
+    # are actually present rather than indexing columns that may not exist.
+    coverage_labels = [
+        column for column in ["defense_man_zone_type", "defense_coverage_type"]
+        if column in eagles_coverage.columns and column in cowboys_coverage.columns
+    ]
+    if coverage_labels:
+        eagles_coverage_labeled = eagles_coverage[
+            eagles_coverage[coverage_labels].notna().any(axis=1)
+        ].copy()
+        cowboys_coverage_labeled = cowboys_coverage[
+            cowboys_coverage[coverage_labels].notna().any(axis=1)
+        ].copy()
+    else:
+        eagles_coverage_labeled = eagles_coverage.iloc[0:0].copy()
+        cowboys_coverage_labeled = cowboys_coverage.iloc[0:0].copy()
 
     outputs = {
         "eagles_play_mix_by_season.csv": summarize_plays(
