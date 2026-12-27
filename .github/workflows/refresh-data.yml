@@ -41,14 +41,28 @@ jobs:
       - name: Run exploratory analysis
         run: python scripts/exploratory_analysis.py
 
-      - name: Commit processed data
+      - name: Train and evaluate Eagles run-pass model
+        run: python scripts/train_run_pass_model.py
+
+      - name: Commit processed data and reports
         run: |
           git config user.name "github-actions[bot]"
           git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
           git add data/processed/ reports/
           if git diff --cached --quiet; then
-            echo "No data changes to commit."
+            echo "No data or report changes to commit."
           else
-            git commit -m "Refresh Eagles and Cowboys NFL research data"
+            git commit -m "Refresh NFL data and run-pass model reports"
             git push
           fi
+
+      - name: Save trained model artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: eagles-run-pass-model
+          path: |
+            models/eagles_run_pass_logistic.joblib
+            reports/run_pass_model_metrics.json
+            reports/run_pass_model_predictions.csv
+            reports/run_pass_model_coefficients.csv
+          if-no-files-found: error
