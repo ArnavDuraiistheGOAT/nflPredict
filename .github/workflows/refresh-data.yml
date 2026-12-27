@@ -41,7 +41,7 @@ jobs:
       - name: Run exploratory analysis
         run: python scripts/exploratory_analysis.py
 
-      - name: Train and compare improved Eagles run-pass models
+      - name: Train and evaluate Eagles run-pass model
         run: python scripts/train_run_pass_model.py
 
       - name: Commit processed data and reports
@@ -61,8 +61,8 @@ jobs:
         with:
           name: eagles-run-pass-model
           path: |
-            models/eagles_run_pass_improved.joblib
-            reports/improved_run_pass_model_metrics.json
-            reports/improved_run_pass_predictions.csv
-            reports/improved_model_comparison.csv
+            models/eagles_run_pass_logistic.joblib
+            reports/run_pass_model_metrics.json
+            reports/run_pass_model_predictions.csv
+            reports/run_pass_model_coefficients.csv
           if-no-files-found: error
