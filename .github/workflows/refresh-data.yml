@@ -44,6 +44,9 @@ jobs:
       - name: Train and evaluate Eagles run-pass model
         run: python scripts/train_run_pass_model.py
 
+      - name: Train and evaluate Cowboys defense run-pass model
+        run: python scripts/train_cowboys_defense_model.py
+
       - name: Commit processed data and reports
         run: |
           git config user.name "github-actions[bot]"
@@ -56,13 +59,17 @@ jobs:
             git push
           fi
 
-      - name: Save trained model artifact
+      - name: Save trained model artifacts
         uses: actions/upload-artifact@v4
         with:
-          name: eagles-run-pass-model
+          name: nfl-run-pass-models
           path: |
             models/eagles_run_pass_logistic.joblib
             reports/run_pass_model_metrics.json
             reports/run_pass_model_predictions.csv
             reports/run_pass_model_coefficients.csv
+            models/cowboys_defense_run_pass.joblib
+            reports/cowboys_defense_model_metrics.json
+            reports/cowboys_defense_predictions.csv
+            reports/cowboys_defense_model_comparison.csv
           if-no-files-found: error
