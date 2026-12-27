@@ -118,7 +118,7 @@ async function load(){
 function render(){
  const game=document.getElementById('gameSelect').value, sort=document.getElementById('sortSelect').value;
  let rows=matchupRows.filter(r=>r.game_id===game);
- if(sort==='confidence')rows.sort((a,b)=>b.diff-a.diff);if(sort==='difference')rows.sort((a,b)=>b.diff-a.diff);
+ if(sort==='confidence')rows.sort((a,b)=>a.diff-b.diff);if(sort==='difference')rows.sort((a,b)=>b.diff-a.diff);
  if(sort==='order')rows.sort((a,b)=>num(a.play_id)-num(b.play_id));
  const mean=(key)=>rows.reduce((s,r)=>s+key(r),0)/(rows.length||1);
  const e=mean(r=>num(r.predicted_pass_probability)),c=mean(r=>num(r.cowboys.predicted_pass_probability)),m=(e+c)/2,agree=mean(r=>r.agree?1:0);
