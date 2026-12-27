@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="description" content="An independent NFL matchup research dashboard combining Philadelphia Eagles offensive tendencies and Dallas Cowboys defensive tendencies.">
+<title>GridironIQ — Eagles vs Cowboys Matchup Lab</title>
+<style>
+:root{--ink:#111827;--muted:#667085;--line:#e5e7eb;--soft:#f7f8fa;--blue:#2457d6;--green:#16845b;--red:#b54747;--white:#fff}
+*{box-sizing:border-box}body{margin:0;background:#fff;color:#111;font:15px/1.55 Inter,ui-sans-serif,system-ui,-apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif}
+a{color:var(--blue)}.wrap{max-width:1160px;margin:auto;padding:0 24px}
+header{border-bottom:1px solid var(--line);background:#fff}.nav{height:68px;display:flex;align-items:center;justify-content:space-between}.brand{font-weight:800;letter-spacing:-.04em;font-size:19px}.brand span{font-weight:400;color:var(--muted)}.tag{font-size:12px;color:var(--muted);border:1px solid var(--line);border-radius:99px;padding:5px 10px}
+.hero{padding:54px 0 32px}.eyebrow{text-transform:uppercase;letter-spacing:.13em;font-size:11px;font-weight:800;color:var(--blue)}h1{font-size:clamp(34px,5vw,56px);line-height:1.04;letter-spacing:-.055em;margin:12px 0 14px;max-width:780px}.lead{font-size:17px;color:#525b6b;max-width:720px;margin:0}.matchup{display:flex;align-items:center;gap:16px;margin-top:26px;font-size:14px;font-weight:750}.team{border:1px solid var(--line);padding:9px 13px;border-radius:8px;background:#fff}.versus{color:#9299a5;font-size:12px}
+.section{padding:24px 0 38px}h2{font-size:21px;letter-spacing:-.03em;margin:0 0 5px}.sub{color:var(--muted);margin:0 0 18px;font-size:13px}
+.grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}.card{border:1px solid var(--line);border-radius:12px;padding:18px;background:#fff}.metric{font-size:34px;font-weight:800;letter-spacing:-.05em;margin:5px 0}.label{font-size:12px;color:var(--muted)}.delta{font-size:12px;color:var(--green);font-weight:700}.card h3{font-size:14px;margin:0 0 4px}.card p{font-size:12px;color:var(--muted);margin:0}
+.panel{border:1px solid var(--line);border-radius:12px;padding:20px;background:#fff}.controls{display:flex;flex-wrap:wrap;align-items:end;gap:12px;margin:16px 0}label{display:block;font-size:12px;color:var(--muted);margin-bottom:5px}select{background:white;color:#111;border:1px solid #d0d5dd;border-radius:7px;padding:9px 32px 9px 10px;font:inherit;min-width:160px}
+.kpis{display:grid;grid-template-columns:repeat(4,1fr);gap:10px;margin:18px 0}.kpi{background:var(--soft);border-radius:8px;padding:12px}.kpi strong{display:block;font-size:22px;letter-spacing:-.04em}.kpi span{font-size:11px;color:var(--muted)}
+.bars{display:grid;gap:13px;margin:18px 0}.barrow{display:grid;grid-template-columns:145px 1fr 54px;gap:12px;align-items:center;font-size:13px}.track{height:10px;background:#eef0f3;border-radius:99px;overflow:hidden}.fill{height:100%;background:#202b3c;border-radius:99px}.fill.blue{background:var(--blue)}.fill.green{background:var(--green)}
+.tablewrap{overflow-x:auto;border:1px solid var(--line);border-radius:9px}table{width:100%;border-collapse:collapse;min-width:690px;font-size:12px}th,td{text-align:left;padding:11px 12px;border-bottom:1px solid var(--line);white-space:nowrap}th{background:var(--soft);font-weight:700;color:#475467}tbody tr:last-child td{border-bottom:0}.pill{display:inline-block;border-radius:99px;padding:3px 8px;font-size:11px;font-weight:700;background:#f1f3f5}.pill.pass{background:#eaf0ff;color:#234eb4}.pill.run{background:#e8f5ef;color:#176b4b}
+.note{font-size:12px;color:var(--muted);line-height:1.6;margin-top:14px}.notice{background:#f8f9fb;border-left:3px solid #aab3c2;padding:13px 15px;color:#475467;font-size:12px;border-radius:0 8px 8px 0;margin-top:16px}
+footer{border-top:1px solid var(--line);padding:25px 0 40px;color:var(--muted);font-size:12px}.footrow{display:flex;justify-content:space-between;gap:18px;flex-wrap:wrap}
+.loading{color:var(--muted);font-size:13px}.error{color:var(--red);font-size:13px}.muted{color:var(--muted)}
+@media(max-width:760px){.grid{grid-template-columns:1fr}.kpis{grid-template-columns:repeat(2,1fr)}.hero{padding-top:38px}.barrow{grid-template-columns:105px 1fr 48px}.nav{height:60px}}
+</style>
+</head>
+<body>
+<header><div class="wrap nav"><div class="brand">GridironIQ <span>/ research lab</span></div><div class="tag">INDEPENDENT NFL ANALYSIS</div></div></header>
+<main class="wrap">
+<section class="hero">
+<div class="eyebrow">Matchup research · 2025 holdout</div>
+<h1>How might Philadelphia approach Dallas?</h1>
+<p class="lead">A matchup dashboard connecting two independently trained models: one learns Philadelphia's offensive run/pass choices, while the other learns how opposing offenses behave against Dallas.</p>
+<div class="matchup"><div class="team">PHILADELPHIA EAGLES · OFFENSE</div><div class="versus">VS</div><div class="team">DALLAS COWBOYS · DEFENSE</div></div>
+</section>
+<section class="section">
+<h2>Model performance</h2><p class="sub">Both scores come from a chronological 2025 test set. They measure run/pass classification, not game outcomes.</p>
+<div class="grid">
+<div class="card"><div class="label">EAGLES OFFENSE MODEL</div><div class="metric" id="eaglesAcc">—</div><h3>Logistic regression</h3><p>Trained through 2024 · tested on 1,067 Eagles plays in 2025.</p></div>
+<div class="card"><div class="label">COWBOYS DEFENSE MODEL</div><div class="metric" id="cowboysAcc">—</div><h3>Histogram gradient boosting</h3><p>Trained through 2024 · tested on 1,027 opponent plays against Dallas.</p></div>
+<div class="card"><div class="label">MATCHUP OVERLAP</div><div class="metric" id="overlapCount">—</div><h3>Shared head-to-head plays</h3><p>Matched by game ID and play ID so both models evaluate the same historical snaps.</p></div>
+</div>
+</section>
+<section class="section">
+<h2>Head-to-head model comparison</h2><p class="sub">The direct overlap lets us compare both models on the same Eagles–Cowboys plays, rather than comparing unrelated samples.</p>
+<div class="panel">
+<div class="controls"><div><label for="gameSelect">Historical matchup</label><select id="gameSelect"><option>Loading games…</option></select></div><div><label for="sortSelect">Sort plays</label><select id="sortSelect"><option value="order">Game order</option><option value="confidence">Highest model agreement</option><option value="difference">Largest model disagreement</option></select></div></div>
+<div class="kpis">
+<div class="kpi"><strong id="meanEagles">—</strong><span>Eagles model pass probability</span></div>
+<div class="kpi"><strong id="meanCowboys">—</strong><span>Cowboys model pass probability</span></div>
+<div class="kpi"><strong id="meanCombined">—</strong><span>Average of both probabilities</span></div>
+<div class="kpi"><strong id="agreement">—</strong><span>Same run/pass prediction</span></div>
+</div>
+<div class="bars">
+<div class="barrow"><span>Eagles model</span><div class="track"><div class="fill blue" id="eaglesBar" style="width:0"></div></div><strong id="eaglesBarText">—</strong></div>
+<div class="barrow"><span>Cowboys model</span><div class="track"><div class="fill" id="cowboysBar" style="width:0"></div></div><strong id="cowboysBarText">—</strong></div>
+<div class="barrow"><span>Combined view</span><div class="track"><div class="fill green" id="combinedBar" style="width:0"></div></div><strong id="combinedBarText">—</strong></div>
+</div>
+<div class="tablewrap"><table><thead><tr><th>Play</th><th>Actual</th><th>Eagles model</th><th>Cowboys model</th><th>Combined estimate</th><th>Agreement</th></tr></thead><tbody id="playsBody"><tr><td colspan="6" class="loading">Loading model predictions…</td></tr></tbody></table></div>
+<div class="notice"><strong>How to read this:</strong> Each model outputs a probability of a pass. The combined estimate is the simple average of those two probabilities, shown as an exploratory comparison—not as a separately trained or validated third model. It is not a prediction of a future game.</div>
+<p class="note" id="matchupMeta"></p>
+</div>
+</section>
+<section class="section">
+<h2>What each model contributes</h2><p class="sub">Two different perspectives on the same strategic question.</p>
+<div class="grid">
+<div class="card"><h3>1. Philadelphia's tendencies</h3><p>Uses down, yards to go, field position, game clock, score differential, shotgun, no-huddle, and goal-to-go context to estimate Philadelphia's run/pass choice.</p></div>
+<div class="card"><h3>2. Dallas's defensive context</h3><p>Uses the situation plus opponent/team and game context to learn the run/pass choices offenses have made when facing Dallas.</p></div>
+<div class="card"><h3>3. Direct comparison</h3><p>Joins both sets of 2025 predictions on the exact same head-to-head plays. Differences highlight where the two learned perspectives disagree.</p></div>
+</div>
+</section>
+<section class="section">
+<h2>Research limitations</h2>
+<div class="panel">
+<ul class="note" style="margin:0;padding-left:19px">
+<li>The 2025 season is a historical holdout, not a guarantee of future accuracy.</li>
+<li>Only historical plays present in both prediction files appear in the direct comparison.</li>
+<li>The Cowboys model predicts opponent play choice against Dallas; it does not predict whether Dallas will stop the play.</li>
+<li>The two models were trained separately. Averaging their probabilities is descriptive and has not been independently validated.</li>
+<li>Associations in historical play-calling do not establish that a defense caused an offense to change strategy.</li>
+</ul>
+</div>
+</section>
+</main>
+<footer><div class="wrap footrow"><span>GridironIQ · Independent research prototype</span><span>Data: nflverse · <a href="https://github.com/ArnavDuraiistheGOAT/nflPredict">View source and methodology on GitHub</a></span></div></footer>
+<script>
+const BASE = './reports/';
+let matchupRows = [];
+function parseCSV(text){
+ const lines=text.trim().split(/\r?\n/); if(lines.length<2)return [];
+ const parseLine=line=>{const out=[];let s='',q=false;for(let i=0;i<line.length;i++){const c=line[i];if(c==='"'&&line[i+1]==='"'&&q){s+='"';i++;}else if(c==='"')q=!q;else if(c===','&&!q){out.push(s);s='';}else s+=c;}out.push(s);return out;};
+ const headers=parseLine(lines[0]);return lines.slice(1).filter(Boolean).map(line=>{const vals=parseLine(line);return Object.fromEntries(headers.map((h,i)=>[h,vals[i]??'']));});
+}
+const pct=v=>(v*100).toFixed(1)+'%';
+const num=v=>Number(v);
+async function load(){
+ try{
+ const [em,cm,ep,cp]=await Promise.all([
+ fetch(BASE+'run_pass_model_metrics.json').then(r=>{if(!r.ok)throw Error('Could not load Eagles metrics');return r.json()}),
+ fetch(BASE+'cowboys_defense_model_metrics.json').then(r=>{if(!r.ok)throw Error('Could not load Cowboys metrics');return r.json()}),
+ fetch(BASE+'run_pass_model_predictions.csv').then(r=>{if(!r.ok)throw Error('Could not load Eagles predictions');return r.text()}),
+ fetch(BASE+'cowboys_defense_predictions.csv').then(r=>{if(!r.ok)throw Error('Could not load Cowboys predictions');return r.text()})
+ ]);
+ document.getElementById('eaglesAcc').textContent=pct(em.accuracy);
+ document.getElementById('cowboysAcc').textContent=pct(cm.test_metrics.accuracy);
+ const eagles=parseCSV(ep), cowboys=parseCSV(cp);
+ const lookup=new Map(cowboys.map(r=>[r.game_id+'|'+r.play_id,r]));
+ matchupRows=eagles.filter(r=>r.game_id&&lookup.has(r.game_id+'|'+r.play_id)).map(r=>{
+ const c=lookup.get(r.game_id+'|'+r.play_id), a=num(r.predicted_pass_probability), b=num(c.predicted_pass_probability);
+ return {...r,cowboys:c,combined:(a+b)/2,agree:(a>=.5)===(b>=.5),diff:Math.abs(a-b)};
+ });
+ document.getElementById('overlapCount').textContent=matchupRows.length.toLocaleString();
+ const games=[...new Set(matchupRows.map(r=>r.game_id))];
+ const sel=document.getElementById('gameSelect');sel.innerHTML='';
+ games.forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g.replaceAll('_',' · ');sel.appendChild(o)});
+ if(!games.length){document.getElementById('playsBody').innerHTML='<tr><td colspan="6">No shared head-to-head plays found in the current reports.</td></tr>';return;}
+ sel.addEventListener('change',render);document.getElementById('sortSelect').addEventListener('change',render);render();
+ }catch(e){document.getElementById('playsBody').innerHTML='<tr><td colspan="6" class="error">'+e.message+'. Check that the workflow has generated the reports folder.</td></tr>';}
+}
+function render(){
+ const game=document.getElementById('gameSelect').value, sort=document.getElementById('sortSelect').value;
+ let rows=matchupRows.filter(r=>r.game_id===game);
+ if(sort==='confidence')rows.sort((a,b)=>b.diff-a.diff);if(sort==='difference')rows.sort((a,b)=>b.diff-a.diff);
+ if(sort==='order')rows.sort((a,b)=>num(a.play_id)-num(b.play_id));
+ const mean=(key)=>rows.reduce((s,r)=>s+key(r),0)/(rows.length||1);
+ const e=mean(r=>num(r.predicted_pass_probability)),c=mean(r=>num(r.cowboys.predicted_pass_probability)),m=(e+c)/2,agree=mean(r=>r.agree?1:0);
+ document.getElementById('meanEagles').textContent=pct(e);document.getElementById('meanCowboys').textContent=pct(c);document.getElementById('meanCombined').textContent=pct(m);document.getElementById('agreement').textContent=pct(agree);
+ [['eagles',e],['cowboys',c],['combined',m]].forEach(([id,v])=>{document.getElementById(id+'Bar').style.width=pct(v);document.getElementById(id+'BarText').textContent=pct(v)});
+ document.getElementById('matchupMeta').textContent=rows.length+' shared plays in '+game.replaceAll('_',' · ')+'. Probabilities are averaged across the plays in this historical matchup.';
+ const body=document.getElementById('playsBody');body.innerHTML='';
+ rows.forEach((r,i)=>{const a=num(r.predicted_pass_probability),b=num(r.cowboys.predicted_pass_probability),p=(a+b)/2;const tr=document.createElement('tr');const cells=[String(i+1),r.play_type.toUpperCase(),pct(a),pct(b),pct(p),r.agree?'Agree':'Differ'];cells.forEach((v,j)=>{const td=document.createElement('td');if(j===1){const span=document.createElement('span');span.className='pill '+(r.play_type==='pass'?'pass':'run');span.textContent=v;td.appendChild(span)}else td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});
+}
+load();
+</script>
+</body></html>
