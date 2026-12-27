@@ -1,0 +1,75 @@
+{
+  "selected_model": "hist_gradient_boosting",
+  "selected_threshold": 0.65,
+  "validation_season_for_model_selection": 2024,
+  "final_test_season": 2025,
+  "training_seasons": "2016-2024",
+  "training_plays": 10647,
+  "validation_plays": 1341,
+  "test_plays": 1067,
+  "features": [
+    "down",
+    "ydstogo",
+    "yardline_100",
+    "qtr",
+    "game_seconds_remaining",
+    "score_differential",
+    "shotgun",
+    "no_huddle",
+    "goal_to_go",
+    "posteam_timeouts_remaining",
+    "defteam_timeouts_remaining",
+    "week",
+    "temp",
+    "wind",
+    "defteam",
+    "posteam_type",
+    "roof",
+    "surface",
+    "game_half",
+    "season_type"
+  ],
+  "validation_model_comparison": {
+    "logistic_regression": {
+      "validation_accuracy_at_0_50": 0.6353,
+      "selected_threshold": 0.59,
+      "validation_accuracy_at_selected_threshold": 0.6749,
+      "validation_roc_auc": 0.7238
+    },
+    "random_forest": {
+      "validation_accuracy_at_0_50": 0.6741,
+      "selected_threshold": 0.55,
+      "validation_accuracy_at_selected_threshold": 0.6853,
+      "validation_roc_auc": 0.7453
+    },
+    "hist_gradient_boosting": {
+      "validation_accuracy_at_0_50": 0.6771,
+      "selected_threshold": 0.65,
+      "validation_accuracy_at_selected_threshold": 0.689,
+      "validation_roc_auc": 0.754
+    }
+  },
+  "test_metrics": {
+    "accuracy": 0.6467,
+    "balanced_accuracy": 0.6591,
+    "precision_pass": 0.7817,
+    "recall_pass": 0.4665,
+    "f1_pass": 0.5843,
+    "roc_auc": 0.7483,
+    "brier_score": 0.2013,
+    "confusion_matrix": [
+      [
+        425,
+        74
+      ],
+      [
+        303,
+        265
+      ]
+    ]
+  },
+  "majority_baseline_accuracy": 0.5323,
+  "original_logistic_accuracy_same_test": 0.6804,
+  "accuracy_improvement_vs_original_percentage_points": -3.37,
+  "note": "All predictors are intended to be available before the snap. Models are selected and threshold-tuned using 2024 only, then evaluated on untouched 2025 data. 2026 is excluded. Accuracy is specific to this historical test season and is not a guarantee of future performance."
+}
