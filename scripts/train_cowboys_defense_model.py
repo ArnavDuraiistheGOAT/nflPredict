@@ -228,7 +228,8 @@ def main() -> None:
         json.dumps(report, indent=2), encoding="utf-8"
     )
 
-    predictions = test[["season", "game_id", "play_id", "posteam", "play_type"]].copy()
+    display_columns = ["season", "game_id", "play_id", "posteam", "play_type", "down", "ydstogo", "posteam_score", "defteam_score"]
+    predictions = test[[column for column in display_columns if column in test.columns]].copy()
     predictions["predicted_play"] = np.where(
         test_probabilities >= selected_threshold, "pass", "run"
     )
