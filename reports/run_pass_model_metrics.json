@@ -1,0 +1,44 @@
+{
+  "model": "LogisticRegression",
+  "target": "pass (1) vs run (0)",
+  "train_seasons": "2016-2024",
+  "test_season": 2025,
+  "train_plays": 10647,
+  "test_plays": 1067,
+  "features": [
+    "down",
+    "ydstogo",
+    "yardline_100",
+    "qtr",
+    "game_seconds_remaining",
+    "score_differential",
+    "shotgun",
+    "no_huddle",
+    "goal_to_go"
+  ],
+  "train_pass_rate": 0.5547,
+  "test_pass_rate": 0.5323,
+  "majority_baseline_class": "pass",
+  "majority_baseline_accuracy": 0.5323,
+  "accuracy": 0.6804,
+  "balanced_accuracy": 0.6717,
+  "precision_pass": 0.6647,
+  "recall_pass": 0.8063,
+  "roc_auc": 0.7279,
+  "brier_score": 0.2112,
+  "confusion_matrix_labels": [
+    "actual_run",
+    "actual_pass"
+  ],
+  "confusion_matrix": [
+    [
+      268,
+      231
+    ],
+    [
+      110,
+      458
+    ]
+  ],
+  "note": "Chronological holdout: trained on seasons through 2024 and tested on 2025. 2026 is excluded because it may be incomplete. This is an independent research baseline, not a validated NFL play-calling system."
+}
