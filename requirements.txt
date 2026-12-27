@@ -2,3 +2,5 @@ nflreadpy
 pandas
 polars
 pyarrow
+scikit-learn
+joblib
