@@ -134,7 +134,8 @@ def main() -> None:
         json.dumps(metrics, indent=2), encoding="utf-8"
     )
 
-    prediction_output = test[["season", "game_id", "play_id", "play_type"]].copy()
+    display_columns = ["season", "game_id", "play_id", "play_type", "down", "ydstogo", "posteam_score", "defteam_score"]
+    prediction_output = test[[column for column in display_columns if column in test.columns]].copy()
     prediction_output["predicted_play"] = [
         "pass" if value else "run" for value in predictions
     ]
