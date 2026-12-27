@@ -54,7 +54,7 @@ footer{border-top:1px solid var(--line);padding:25px 0 40px;color:var(--muted);f
 <div class="barrow"><span>Cowboys model</span><div class="track"><div class="fill" id="cowboysBar" style="width:0"></div></div><strong id="cowboysBarText">—</strong></div>
 <div class="barrow"><span>Combined view</span><div class="track"><div class="fill green" id="combinedBar" style="width:0"></div></div><strong id="combinedBarText">—</strong></div>
 </div>
-<div class="tablewrap"><table><thead><tr><th>Play</th><th>Actual</th><th>Eagles model</th><th>Cowboys model</th><th>Combined estimate</th><th>Agreement</th></tr></thead><tbody id="playsBody"><tr><td colspan="6" class="loading">Loading model predictions…</td></tr></tbody></table></div>
+<div class="tablewrap"><table><thead><tr><th>Play ID</th><th>Score (PHI–DAL)</th><th>Down &amp; distance</th><th>Actual</th><th>Eagles model</th><th>Cowboys model</th><th>Combined estimate</th><th>Agreement</th></tr></thead><tbody id="playsBody"><tr><td colspan="8" class="loading">Loading model predictions…</td></tr></tbody></table></div>
 <div class="notice"><strong>How to read this:</strong> Each model outputs a probability of a pass. The combined estimate is the simple average of those two probabilities, shown as an exploratory comparison—not as a separately trained or validated third model. It is not a prediction of a future game.</div>
 <p class="note" id="matchupMeta"></p>
 </div>
@@ -111,9 +111,9 @@ async function load(){
  const games=[...new Set(matchupRows.map(r=>r.game_id))];
  const sel=document.getElementById('gameSelect');sel.innerHTML='';
  games.forEach(g=>{const o=document.createElement('option');o.value=g;o.textContent=g.replaceAll('_',' · ');sel.appendChild(o)});
- if(!games.length){document.getElementById('playsBody').innerHTML='<tr><td colspan="6">No shared head-to-head plays found in the current reports.</td></tr>';return;}
+ if(!games.length){document.getElementById('playsBody').innerHTML='<tr><td colspan="8">No shared head-to-head plays found in the current reports.</td></tr>';return;}
  sel.addEventListener('change',render);document.getElementById('sortSelect').addEventListener('change',render);render();
- }catch(e){document.getElementById('playsBody').innerHTML='<tr><td colspan="6" class="error">'+e.message+'. Check that the workflow has generated the reports folder.</td></tr>';}
+ }catch(e){document.getElementById('playsBody').innerHTML='<tr><td colspan="8" class="error">'+e.message+'. Check that the workflow has generated the reports folder.</td></tr>';}
 }
 function render(){
  const game=document.getElementById('gameSelect').value, sort=document.getElementById('sortSelect').value;
@@ -126,7 +126,11 @@ function render(){
  [['eagles',e],['cowboys',c],['combined',m]].forEach(([id,v])=>{document.getElementById(id+'Bar').style.width=pct(v);document.getElementById(id+'BarText').textContent=pct(v)});
  document.getElementById('matchupMeta').textContent=rows.length+' shared plays in '+game.replaceAll('_',' · ')+'. Probabilities are averaged across the plays in this historical matchup.';
  const body=document.getElementById('playsBody');body.innerHTML='';
- rows.forEach((r,i)=>{const a=num(r.predicted_pass_probability),b=num(r.cowboys.predicted_pass_probability),p=(a+b)/2;const tr=document.createElement('tr');const cells=[String(i+1),r.play_type.toUpperCase(),pct(a),pct(b),pct(p),r.agree?'Agree':'Differ'];cells.forEach((v,j)=>{const td=document.createElement('td');if(j===1){const span=document.createElement('span');span.className='pill '+(r.play_type==='pass'?'pass':'run');span.textContent=v;td.appendChild(span)}else td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});
+ rows.forEach((r,i)=>{const a=num(r.predicted_pass_probability),b=num(r.cowboys.predicted_pass_probability),p=(a+b)/2;const tr=document.createElement('tr');const homeScore=r.posteam_score, awayScore=r.defteam_score;
+ const score=(homeScore!==undefined&&homeScore!==''&&awayScore!==undefined&&awayScore!=='')?'PHI '+homeScore+' – DAL '+awayScore:'Score unavailable';
+ const down=(r.down!==undefined&&r.down!==''&&r.ydstogo!==undefined&&r.ydstogo!=='')?r.down+' & '+Number(r.ydstogo).toFixed(0):'Down unavailable';
+ const cells=[r.play_id,score,down,r.play_type.toUpperCase(),pct(a),pct(b),pct(p),r.agree?'Agree':'Differ'];
+ cells.forEach((v,j)=>{const td=document.createElement('td');if(j===3){const span=document.createElement('span');span.className='pill '+(r.play_type==='pass'?'pass':'run');span.textContent=v;td.appendChild(span)}else td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});
 }
 load();
 </script>
