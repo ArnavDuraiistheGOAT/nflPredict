@@ -1,0 +1,4 @@
+model,test_accuracy
+majority_baseline,0.5774099318403116
+simple_logistic_baseline,0.6757546251217137
+hist_gradient_boosting,0.6913

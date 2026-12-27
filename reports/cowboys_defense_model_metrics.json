@@ -1,0 +1,89 @@
+{
+  "task": "Predict whether an offense runs or passes on a scrimmage play against Dallas.",
+  "defense_team": "DAL",
+  "selected_model": "hist_gradient_boosting",
+  "selected_threshold": 0.59,
+  "training_seasons": "2016-2023",
+  "validation_season": 2024,
+  "final_test_season": 2025,
+  "training_plays": 8644,
+  "validation_plays": 1029,
+  "final_fit_plays": 9673,
+  "test_plays": 1027,
+  "test_games": 17,
+  "features": [
+    "down",
+    "ydstogo",
+    "yardline_100",
+    "qtr",
+    "game_seconds_remaining",
+    "score_differential",
+    "shotgun",
+    "no_huddle",
+    "goal_to_go",
+    "posteam_timeouts_remaining",
+    "defteam_timeouts_remaining",
+    "week",
+    "temp",
+    "wind",
+    "posteam",
+    "posteam_type",
+    "roof",
+    "surface",
+    "game_half",
+    "season_type"
+  ],
+  "validation_model_comparison": {
+    "logistic_regression": {
+      "accuracy_at_0_50": 0.7123,
+      "selected_threshold": 0.54,
+      "accuracy_at_selected_threshold": 0.7279,
+      "roc_auc": 0.7764
+    },
+    "random_forest": {
+      "accuracy_at_0_50": 0.7396,
+      "selected_threshold": 0.49,
+      "accuracy_at_selected_threshold": 0.7405,
+      "roc_auc": 0.7928
+    },
+    "hist_gradient_boosting": {
+      "accuracy_at_0_50": 0.7405,
+      "selected_threshold": 0.59,
+      "accuracy_at_selected_threshold": 0.7464,
+      "roc_auc": 0.8045
+    }
+  },
+  "test_metrics": {
+    "accuracy": 0.6913,
+    "balanced_accuracy": 0.6926,
+    "precision_pass": 0.7575,
+    "recall_pass": 0.6847,
+    "f1_pass": 0.7192,
+    "roc_auc": 0.7674,
+    "brier_score": 0.1941,
+    "confusion_matrix_labels": [
+      "actual_run",
+      "actual_pass"
+    ],
+    "confusion_matrix": [
+      [
+        304,
+        130
+      ],
+      [
+        187,
+        406
+      ]
+    ]
+  },
+  "simple_logistic_baseline_accuracy": 0.6758,
+  "majority_baseline_accuracy": 0.5774,
+  "accuracy_difference_vs_simple_logistic_points": 1.55,
+  "guardrails": [
+    "Inputs are intended to be available before the snap.",
+    "Post-play fields such as yards gained, EPA, success, and play outcomes are excluded.",
+    "Models are selected on 2024 and evaluated once on the untouched 2025 season.",
+    "Accuracy describes this historical test season and does not guarantee future performance.",
+    "This predicts opponents' run/pass choices against Dallas; it does not directly predict defensive success or prove why an offense chose a play."
+  ]
+}
