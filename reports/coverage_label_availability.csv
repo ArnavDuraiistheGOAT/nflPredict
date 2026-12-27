@@ -1,3 +1,3 @@
-dataset,scrimmage_plays,plays_with_any_coverage_label,coverage_label_share
-Eagles offense,1067,612,0.5736
-Cowboys defense,11566,636,0.055
+dataset,games_in_sample,matched_scrimmage_plays,plays_with_any_coverage_label,coverage_label_share
+Eagles offense (all matched charting games),18,1067,612,0.5736
+Cowboys defense (all matched charting games),17,1027,636,0.6193
