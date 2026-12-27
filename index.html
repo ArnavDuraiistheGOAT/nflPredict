@@ -126,9 +126,21 @@ function render(){
  [['eagles',e],['cowboys',c],['combined',m]].forEach(([id,v])=>{document.getElementById(id+'Bar').style.width=pct(v);document.getElementById(id+'BarText').textContent=pct(v)});
  document.getElementById('matchupMeta').textContent=rows.length+' shared plays in '+game.replaceAll('_',' · ')+'. Probabilities are averaged across the plays in this historical matchup.';
  const body=document.getElementById('playsBody');body.innerHTML='';
- rows.forEach((r,i)=>{const a=num(r.predicted_pass_probability),b=num(r.cowboys.predicted_pass_probability),p=(a+b)/2;const tr=document.createElement('tr');const homeScore=r.posteam_score, awayScore=r.defteam_score;
- const score=(homeScore!==undefined&&homeScore!==''&&awayScore!==undefined&&awayScore!=='')?'PHI '+homeScore+' – DAL '+awayScore:'Score unavailable';
- const down=(r.down!==undefined&&r.down!==''&&r.ydstogo!==undefined&&r.ydstogo!=='')?r.down+' & '+Number(r.ydstogo).toFixed(0):'Down unavailable';
+ rows.forEach((r,i)=>{const a=num(r.predicted_pass_probability),b=num(r.cowboys.predicted_pass_probability),p=(a+b)/2;const tr=document.createElement('tr');
+ const c=r.cowboys||{};
+ const first=(...values)=>values.find(v=>v!==undefined&&v!==null&&String(v).trim()!=='');
+ const posteam=first(r.posteam,c.posteam,'PHI');
+ const defteam=first(r.defteam,c.defteam,'DAL');
+ const offenseScore=first(r.posteam_score,c.posteam_score);
+ const defenseScore=first(r.defteam_score,c.defteam_score);
+ const homeScore=first(r.home_score,c.home_score);
+ const awayScore=first(r.away_score,c.away_score);
+ let score='Score unavailable';
+ if(offenseScore!==undefined&&defenseScore!==undefined){
+   score=(posteam==='DAL'?'DAL '+offenseScore+' – PHI '+defenseScore:'PHI '+offenseScore+' – DAL '+defenseScore);
+ }else if(homeScore!==undefined&&awayScore!==undefined){score='Home '+homeScore+' – Away '+awayScore;}
+ const downValue=first(r.down,c.down), distance=first(r.ydstogo,c.ydstogo);
+ const down=(downValue!==undefined&&distance!==undefined)?downValue+' & '+Number(distance).toFixed(0):'Down unavailable';
  const cells=[r.play_id,score,down,r.play_type.toUpperCase(),pct(a),pct(b),pct(p),r.agree?'Agree':'Differ'];
  cells.forEach((v,j)=>{const td=document.createElement('td');if(j===3){const span=document.createElement('span');span.className='pill '+(r.play_type==='pass'?'pass':'run');span.textContent=v;td.appendChild(span)}else td.textContent=v;tr.appendChild(td)});body.appendChild(tr)});
 }
